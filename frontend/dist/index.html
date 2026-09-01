@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrandCentral GSTIN Check — Free GSTIN Verification Tool</title>
+    <meta name="description" content="Free GST Number Search Tool. Verify any GSTIN instantly — get legal name, trade name, PAN, address, status and more.">
+    <link rel="icon" type="image/png" href="/static/icon.png">
+    <link rel="shortcut icon" type="image/png" href="/static/icon.png">
+    <link rel="apple-touch-icon" href="/static/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ═══════════════════════════════════════════════════════
+           GST Lookup Engine — Modern Light Theme
+           ═══════════════════════════════════════════════════════ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary:    #f8fafc;
+            --bg-secondary:  #f1f5f9;
+            --bg-card:       #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-glass:      rgba(255, 255, 255, 0.85);
+            --border:        #e2e8f0;
+            --border-focus:  #6366f1;
+            --text-primary:  #0f172a;
+            --text-secondary:#334155;
+            --text-muted:    #64748b;
+            --accent:        #4f46e5;
+            --accent-hover:  #4338ca;
+            --accent-glow:   rgba(79, 70, 229, 0.15);
+            --success:       #059669;
+            --success-bg:    #ecfdf5;
+            --danger:        #dc2626;
+            --danger-bg:     #fef2f2;
+            --warning:       #d97706;
+            --warning-bg:    #fffbeb;
+            --gradient-1:    linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #2563eb 100%);
+            --gradient-2:    linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+            --radius:        12px;
+            --radius-lg:     18px;
+            --shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow:        0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            --shadow-glow:   0 12px 30px -5px rgba(79, 70, 229, 0.25);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated vibrant background mesh */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            background:
+                radial-gradient(ellipse 700px 700px at 15% 15%, rgba(99, 102, 241, 0.12), transparent),
+                radial-gradient(ellipse 600px 600px at 85% 85%, rgba(168, 85, 247, 0.1), transparent),
+                radial-gradient(ellipse 500px 500px at 50% 40%, rgba(56, 189, 248, 0.08), transparent);
+            animation: meshFloat 20s ease-in-out infinite alternate;
+        }
+        @keyframes meshFloat {
+            0%   { transform: scale(1) translate(0,0); }
+            100% { transform: scale(1.05) translate(-15px, 15px); }
+        }
+
+        .container {
+            position: relative; z-index: 1;
+            max-width: 1100px; margin: 0 auto;
+            padding: 28px 20px;
+        }
+
+        /* ─── Header ─────────────────────────────────── */
+        .header {
+            text-align: center;
+            padding: 28px 0 20px;
+        }
+        .header-logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 13px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 2px;
+            margin-bottom: 14px;
+            padding: 8px 20px;
+            border-radius: 30px;
+            background: rgba(79, 70, 229, 0.08);
+            border: 1px solid rgba(79, 70, 229, 0.2);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08);
+        }
+        .header-logo-icon {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            border-radius: 4px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header-logo-text {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            display: inline-block;
+            vertical-align: middle;
+            line-height: 1;
+        }
+        .header h1 {
+            font-size: 2.75rem; font-weight: 900;
+            line-height: 1.15; margin-bottom: 10px;
+            background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            color: var(--text-muted); font-size: 1.05rem;
+            max-width: 520px; margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        /* ─── Search Box ─────────────────────────────── */
+        .search-section {
+            margin: 28px auto; max-width: 700px;
+        }
+        .search-box {
+            display: flex; gap: 10px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow);
+        }
+        .search-box:focus-within {
+            border-color: var(--border-focus);
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        .search-box input {
+            flex: 1;
+            background: transparent;
+            border: none; outline: none;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            padding: 14px 18px;
+            font-family: 'Inter', monospace;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        .search-box input::placeholder {
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            text-transform: none;
+            font-weight: 400;
+        }
+        .btn-search {
+            background: var(--gradient-1);
+            border: none; border-radius: 12px;
+            color: #fff;
+            font-size: 1rem; font-weight: 700;
+            padding: 14px 34px;
+            cursor: pointer;
+            transition: all 0.25s;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+        }
+        .btn-search:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79, 70, 229, 0.5); }
+        .btn-search:active { transform: scale(0.97); }
+        .btn-search:disabled { opacity: 0.6; cursor: wait; }
+
+        .search-hint {
+            text-align: center; margin-top: 12px;
+            font-size: 0.85rem; color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ─── Tabs ────────────────────────────────────── */
+        .tabs {
+            display: flex; gap: 6px;
+            margin: 32px auto 24px;
+            max-width: 700px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-lg);
+            padding: 6px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none; border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 0.9rem; font-weight: 600;
+            padding: 12px 18px;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .tab-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        .tab-btn:hover:not(.active) {
+            background: rgba(79, 70, 229, 0.08);
+            color: var(--text-primary);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.35s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── Modern Result Card UI ────────────────────── */
+        .result-card {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 45px -15px rgba(79, 70, 229, 0.1), 0 0 15px rgba(0, 0, 0, 0.02);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-banner {
+            padding: 24px 28px;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.06) 0%, rgba(124, 58, 237, 0.04) 50%, rgba(56, 189, 248, 0.06) 100%);
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .banner-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .company-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .company-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            background: var(--gradient-1);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
+            flex-shrink: 0;
+        }
+
+        .company-titles h2 {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.25;
+            letter-spacing: -0.3px;
+        }
+
+        .company-titles p {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+            margin-top: 3px;
+        }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 7px 18px; border-radius: 20px;
+            font-size: 0.82rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            white-space: nowrap;
+        }
+        .status-active   { background: #ecfdf5; color: #059669; border: 1px solid rgba(5, 150, 105, 0.25); }
+        .status-cancelled { background: #fef2f2; color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.25); }
+        .status-suspended { background: #fffbeb; color: #d97706; border: 1px solid rgba(217, 119, 6, 0.25); }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .gstin-pill-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            padding: 10px 16px;
+            border-radius: 14px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+            gap: 12px;
+        }
+
+        .gstin-number-code {
+            font-family: 'Inter', monospace;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #4f46e5;
+        }
+
+        .btn-copy-mini {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-copy-mini:hover {
+            background: #4f46e5;
+            color: #ffffff;
+            border-color: #4f46e5;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+        }
+
+        .result-body-grid {
+            padding: 24px 28px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            background: #ffffff;
+        }
+
+        @media (max-width: 640px) {
+            .result-body-grid { grid-template-columns: 1fr; padding: 18px; }
+            .result-banner { padding: 18px; }
+            .company-titles h2 { font-size: 1.1rem; }
+        }
+
+        .info-card-v2 {
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 14px;
+            padding: 16px 20px;
+            transition: all 0.2s ease;
+        }
+        .info-card-v2:hover {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+            transform: translateY(-1px);
+        }
+
+        .info-card-v2.full-width {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .info-card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.73rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .info-card-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+
+        .info-card-value.mono-code {
+            font-family: 'Inter', monospace;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+
+        .result-footer-bar {
+            padding: 16px 28px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .source-tag {
+            font-size: 0.82rem;
+            color: #64748b;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .action-btns-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action-outline {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-action-outline:hover {
+            border-color: #4f46e5;
+            color: #4f46e5;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+        }
+
+        /* ─── Bulk Upload ─────────────────────────────── */
+        .upload-zone {
+            border: 2px dashed var(--accent-glow);
+            border-radius: var(--radius-lg);
+            padding: 52px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-card);
+            box-shadow: var(--shadow-sm);
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(79, 70, 229, 0.04);
+            transform: translateY(-2px);
+        }
+        .upload-zone svg { margin-bottom: 14px; color: var(--accent); }
+        .upload-zone h3 { font-size: 1.2rem; margin-bottom: 6px; color: var(--text-primary); }
+        .upload-zone p { color: var(--text-muted); font-size: 0.9rem; }
+        #fileInput { display: none; }
+
+        .upload-result {
+            margin-top: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+        .upload-stats {
+            display: flex; gap: 16px; margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .stat-chip {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.9rem; font-weight: 700;
+        }
+        .stat-total   { background: rgba(79, 70, 229, 0.1); color: var(--accent); }
+        .stat-success { background: var(--success-bg); color: var(--success); }
+        .stat-failed  { background: var(--danger-bg); color: var(--danger); }
+
+        .btn-download {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--success);
+            border: none; border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem; font-weight: 700;
+            padding: 14px 28px;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+        }
+        .btn-download:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(5, 150, 105, 0.4); }
+
+        /* ─── History Table ────────────────────────────── */
+        .history-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+        .history-table th {
+            background: var(--bg-secondary);
+            padding: 14px 18px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .history-table td {
+            padding: 12px 18px;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        .history-table tr:hover td { background: var(--bg-card-hover); }
+        .history-table .gstin-link {
+            color: var(--accent);
+            cursor: pointer;
+            font-weight: 700;
+            font-family: 'Inter', monospace;
+            letter-spacing: 1px;
+        }
+        .history-table .gstin-link:hover { text-decoration: underline; }
+
+        /* ─── Settings ────────────────────────────────── */
+        .settings-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+        .settings-card h3 { font-size: 1.15rem; margin-bottom: 18px; color: var(--text-primary); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="password"] {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-family: 'Inter', monospace;
+            letter-spacing: 1px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus { border-color: var(--accent); background: #ffffff; }
+        .btn-save {
+            background: var(--accent);
+            border: none; border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem; font-weight: 700;
+            padding: 14px 30px;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+        }
+        .btn-save:hover { box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4); transform: translateY(-1px); }
+
+        /* ─── Toast / Alerts ──────────────────────────── */
+        .toast-container {
+            position: fixed; top: 24px; right: 24px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            padding: 14px 22px;
+            border-radius: 12px;
+            font-size: 0.9rem; font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: toastIn 0.3s ease;
+            max-width: 380px;
+        }
+        .toast-success { background: #ecfdf5; color: #065f46; border: 1px solid rgba(5, 150, 105, 0.3); }
+        .toast-error   { background: #fef2f2; color: #991b1b; border: 1px solid rgba(220, 38, 38, 0.3); }
+        .toast-info    { background: #eff6ff; color: #1e40af; border: 1px solid rgba(37, 99, 235, 0.3); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ─── Loading Spinner ─────────────────────────── */
+        .spinner {
+            display: inline-block;
+            width: 18px; height: 18px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state {
+            text-align: center;
+            padding: 56px 24px;
+            color: var(--text-muted);
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px dashed var(--border);
+        }
+        .empty-state svg { margin-bottom: 14px; color: var(--accent); opacity: 0.6; }
+        .empty-state p { font-size: 0.95rem; font-weight: 500; }
+
+        /* ─── Responsive ──────────────────────────────── */
+        @media (max-width: 640px) {
+            .header h1 { font-size: 1.8rem; }
+            .search-box { flex-direction: column; }
+            .btn-search { border-radius: 10px; width: 100%; }
+            .result-grid { grid-template-columns: 1fr; }
+            .tabs { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-logo">
+                <img src="/static/icon.png" alt="Logo" class="header-logo-icon">
+                <span class="header-logo-text">BrandCentral GSTIN Check</span>
+            </div>
+            <h1>GSTIN Verification Tool</h1>
+            <p>Enter any GST number to instantly get complete business details — trade name, legal name, status, PAN, address and more.</p>
+        </header>
+
+        <!-- Search -->
+        <section class="search-section">
+            <div class="search-box">
+                <input type="text" id="gstinInput" placeholder="Enter 15-digit GSTIN" maxlength="15" autocomplete="off">
+                <button class="btn-search" id="searchBtn" onclick="doSearch()">Search</button>
+            </div>
+            <div class="search-hint">
+                ⚡ Powered by GSTINapi.in + Bulkpe + TaxAdda + GSTINcheck — 100% Free
+            </div>
+        </section>
+
+        <!-- Result -->
+        <section id="resultSection" style="display:none; max-width: 700px; margin: 0 auto 24px;"></section>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('search')">🔍 Search</button>
+            <button class="tab-btn" onclick="switchTab('bulk')">📁 Bulk Upload</button>
+            <button class="tab-btn" onclick="switchTab('history')">📜 History</button>
+            <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+        </div>
+
+        <!-- Tab: Search (empty state) -->
+        <div id="tab-search" class="tab-panel active">
+            <div class="empty-state" id="searchEmpty">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <p>Search any GST number above — get complete business details instantly!</p>
+            </div>
+        </div>
+
+        <!-- Tab: Bulk Upload -->
+        <div id="tab-bulk" class="tab-panel">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <h3>Upload Excel / CSV File</h3>
+                <p>Drag & drop or click to upload .xlsx / .csv file with a GSTIN column</p>
+            </div>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="uploadFile(this.files[0])">
+            <div id="uploadResult" style="display:none;"></div>
+        </div>
+
+        <!-- Tab: History -->
+        <div id="tab-history" class="tab-panel">
+            <div id="historyContent">
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <p>No search history yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Settings -->
+        <div id="tab-settings" class="tab-panel">
+            <div class="settings-card">
+                <h3>⚙️ API Settings</h3>
+                <div class="form-group">
+                    <label>GSTINcheck API Key</label>
+                    <input type="password" id="apiKeyInput" placeholder="Enter your gstincheck.co.in API key">
+                </div>
+                <div class="form-group">
+                    <label style="margin-bottom:10px;">Provider Priority</label>
+                    <div id="providerList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <button class="btn-save" onclick="saveSettings()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+    /* ═══════════════════════════════════════════════════════
+       GST Lookup Engine — Frontend Logic
+       ═══════════════════════════════════════════════════════ */
+
+    const API = '';  // same-origin
+
+    // ─── Toast Notifications ───────────────────────────
+    function toast(msg, type = 'info') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = `toast toast-${type}`;
+        t.textContent = msg;
+        c.appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3500);
+    }
+
+    // ─── Tabs ──────────────────────────────────────────
+    function switchTab(name) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        
+        const btns = document.querySelectorAll('.tab-btn');
+        const tabMap = ['search','bulk','history','settings'];
+        const idx = tabMap.indexOf(name);
+        if (idx >= 0) btns[idx].classList.add('active');
+
+        if (name === 'history') loadHistory();
+        if (name === 'settings') loadSettings();
+    }
+
+    // ─── Search ────────────────────────────────────────
+    const searchInput = document.getElementById('gstinInput');
+    const searchBtn = document.getElementById('searchBtn');
+
+    searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+    async function doSearch() {
+        const gstin = searchInput.value.trim().toUpperCase();
+        if (!gstin) { toast('Please enter a GSTIN', 'error'); return; }
+        if (gstin.length !== 15) { toast('GSTIN must be 15 characters long', 'error'); return; }
+
+        searchBtn.disabled = true;
+        searchBtn.innerHTML = '<span class="spinner"></span>Searching...';
+        document.getElementById('searchEmpty').style.display = 'none';
+
+        try {
+            const res = await fetch(`${API}/api/lookup/${gstin}`);
+            const json = await res.json();
+
+            if (json.success) {
+                renderResult(json.data);
+                toast('✅ GSTIN details retrieved successfully!', 'success');
+            } else {
+                toast(json.data?.error || json.error || 'GSTIN details not found', 'error');
+                document.getElementById('resultSection').style.display = 'none';
+            }
+        } catch (err) {
+            toast('Could not connect to server: ' + err.message, 'error');
+        } finally {
+            searchBtn.disabled = false;
+            searchBtn.innerHTML = 'Search';
+        }
+    }
+
+    let lastResultData = null;
+
+    function renderResult(d) {
+        lastResultData = d;
+        const sec = document.getElementById('resultSection');
+        const statusClass = (d.status || '').toLowerCase().includes('active') ? 'status-active'
+            : (d.status || '').toLowerCase().includes('cancel') ? 'status-cancelled' : 'status-suspended';
+
+        const initial = (d.legal_name || d.trade_name || 'G').charAt(0).toUpperCase();
+
+        sec.innerHTML = `
+            <div class="result-card">
+                <!-- Top Hero Banner -->
+                <div class="result-banner">
+                    <div class="banner-top">
+                        <div class="company-identity">
+                            <div class="company-avatar">${initial}</div>
+                            <div class="company-titles">
+                                <h2>${d.legal_name || 'Business Name Not Found'}</h2>
+                                <p>${d.trade_name && d.trade_name !== d.legal_name ? 'Trade Name: ' + d.trade_name : (d.constitution || 'GST Registered Entity')}</p>
+                            </div>
+                        </div>
+                        <span class="status-badge ${statusClass}">
+                            <span class="status-dot"></span>
+                            ${d.status || 'UNKNOWN'}
+                        </span>
+                    </div>
+
+                    <!-- GSTIN Code Bar with Copy Button -->
+                    <div class="gstin-pill-bar">
+                        <span class="gstin-number-code">GSTIN: ${d.gstin}</span>
+                        <button class="btn-copy-mini" onclick="copyText('${d.gstin}', 'GSTIN Number')">
+                            📋 Copy GSTIN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Structured Grid Cards -->
+                <div class="result-body-grid">
+                    ${resultCardItem('🏢 Legal Name', d.legal_name)}
+                    ${resultCardItem('🏷️ Trade Name', d.trade_name)}
+                    ${resultCardItem('💳 PAN Number', d.pan, true)}
+                    ${resultCardItem('📍 State', d.state)}
+                    ${resultCardItem('📮 Pincode', d.pincode, true)}
+                    ${resultCardItem('⚖️ Constitution', d.constitution)}
+                    ${resultCardItem('📅 Registration Date', d.registration_date)}
+                    ${resultCardItem('👤 Taxpayer Type', d.taxpayer_type)}
+                    ${d.address ? resultCardItem('🏠 Registered Address', d.address, false, true) : ''}
+                </div>
+
+                <!-- Footer Action Bar -->
+                <div class="result-footer-bar">
+                    <span class="source-tag">⚡ Source: <strong>${d.source || 'GST Data Engine'}</strong></span>
+                    <div class="action-btns-group">
+                        <button class="btn-action-outline" onclick="copyAllDetails()">
+                            📋 Copy All Details
+                        </button>
+                        <button class="btn-action-outline" onclick="window.print()">
+                            🖨️ Print / Save
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        sec.style.display = 'block';
+    }
+
+    function resultCardItem(label, value, isCode = false, isFullWidth = false) {
+        return `
+            <div class="info-card-v2${isFullWidth ? ' full-width' : ''}">
+                <div class="info-card-header">${label}</div>
+                <div class="info-card-value${isCode ? ' mono-code' : ''}">${value || '—'}</div>
+            </div>
+        `;
+    }
+
+    function copyText(text, label) {
+        if (!text) return;
+        navigator.clipboard.writeText(text);
+        toast(`✅ ${label} copied to clipboard!`, 'success');
+    }
+
+    function copyAllDetails() {
+        if (!lastResultData) return;
+        const d = lastResultData;
+        const formatted = `--- GSTIN DETAILS ---
+GSTIN: ${d.gstin}
+Status: ${d.status || 'N/A'}
+Legal Name: ${d.legal_name || 'N/A'}
+Trade Name: ${d.trade_name || 'N/A'}
+PAN: ${d.pan || 'N/A'}
+State: ${d.state || 'N/A'}
+Pincode: ${d.pincode || 'N/A'}
+Constitution: ${d.constitution || 'N/A'}
+Registration Date: ${d.registration_date || 'N/A'}
+Taxpayer Type: ${d.taxpayer_type || 'N/A'}
+Address: ${d.address || 'N/A'}
+Source: ${d.source || 'N/A'}
+---------------------`;
+        navigator.clipboard.writeText(formatted);
+        toast('✅ All GST details copied to clipboard!', 'success');
+    }
+
+    // ─── Bulk Upload ───────────────────────────────────
+    const uploadZone = document.getElementById('uploadZone');
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', e => {
+        e.preventDefault(); uploadZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+    });
+
+    async function uploadFile(file) {
+        if (!file) return;
+        toast(`📁 Uploading ${file.name}...`, 'info');
+        uploadZone.innerHTML = '<span class="spinner"></span> Processing... This may take a few moments';
+
+        const form = new FormData();
+        form.append('file', file);
+
+        try {
+            const res = await fetch(`${API}/api/upload`, { method: 'POST', body: form });
+            const json = await res.json();
+
+            if (json.success) {
+                const rd = document.getElementById('uploadResult');
+                rd.style.display = 'block';
+                rd.innerHTML = `
+                    <div class="upload-stats">
+                        <span class="stat-chip stat-total">📊 Total: ${json.total}</span>
+                        <span class="stat-chip stat-success">✅ Success: ${json.success_count || json.success}</span>
+                        <span class="stat-chip stat-failed">❌ Failed: ${json.failed}</span>
+                    </div>
+                    <button class="btn-download" onclick="window.open('${API}/api/download/${json.output_filename}')">
+                        📥 Download Results Excel
+                    </button>
+                `;
+                toast('✅ Bulk processing complete!', 'success');
+            } else {
+                toast(json.error || 'Upload failed', 'error');
+            }
+        } catch (err) {
+            toast('Upload error: ' + err.message, 'error');
+        } finally {
+            uploadZone.innerHTML = `
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <h3>Upload Excel / CSV File</h3>
+                <p>Drag & drop or click to upload .xlsx / .csv file with a GSTIN column</p>
+            `;
+        }
+    }
+
+    // ─── History ───────────────────────────────────────
+    async function loadHistory() {
+        try {
+            const res = await fetch(`${API}/api/history`);
+            const json = await res.json();
+            const hist = json.history || [];
+            const c = document.getElementById('historyContent');
+
+            if (!hist.length) {
+                c.innerHTML = `<div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <p>No search history yet</p>
+                </div>`;
+                return;
+            }
+
+            let rows = hist.map(h => {
+                const time = new Date(h.searched_at).toLocaleString('en-IN');
+                return `<tr>
+                    <td class="gstin-link" onclick="searchInput.value='${h.gstin}';doSearch();">${h.gstin}</td>
+                    <td>${h.legal_name || '—'}</td>
+                    <td>${h.status || '—'}</td>
+                    <td>${h.source || '—'}</td>
+                    <td>${time}</td>
+                </tr>`;
+            }).join('');
+
+            c.innerHTML = `<table class="history-table">
+                <thead><tr><th>GSTIN</th><th>Legal Name</th><th>Status</th><th>Source</th><th>Time</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        } catch (err) {
+            toast('History load failed', 'error');
+        }
+    }
+
+    // ─── Settings ──────────────────────────────────────
+    async function loadSettings() {
+        try {
+            const res = await fetch(`${API}/api/settings`);
+            const s = await res.json();
+            document.getElementById('apiKeyInput').placeholder = s.gstincheck_api_key_set
+                ? `Current: ${s.gstincheck_api_key_masked}` : 'Enter your API key';
+
+            const order = s.provider_order || ['gstinapi', 'bulkpe', 'taxadda', 'gstincheck'];
+            const labels = {
+                gstinapi: '🟣 GSTINapi.in (Default & Primary — Complete Details)',
+                bulkpe: '🟢 Bulkpe (Fallback 1 — Free)',
+                taxadda: '🟡 TaxAdda (Fallback 2 — Cached)',
+                gstincheck: '🔵 GSTINcheck (Fallback 3 — API Key)'
+            };
+            const pl = document.getElementById('providerList');
+            pl.innerHTML = order.map((p, i) => `
+                <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;">
+                    <span style="color:var(--text-muted);font-weight:800;font-size:0.9rem;">${i + 1}</span>
+                    <span style="flex:1;font-size:0.9rem;font-weight:600;color:var(--text-primary);">${labels[p] || p}</span>
+                </div>
+            `).join('');
+        } catch {}
+    }
+
+    async function saveSettings() {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        const body = {};
+        if (key) body.gstincheck_api_key = key;
+
+        try {
+            const res = await fetch(`${API}/api/settings`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            const json = await res.json();
+            if (json.success) {
+                toast('✅ Settings saved successfully!', 'success');
+                loadSettings();
+            }
+        } catch (err) {
+            toast('Settings save failed', 'error');
+        }
+    }
+    </script>
+</body>
+</html>

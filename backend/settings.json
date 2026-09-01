@@ -1,0 +1,10 @@
+{
+  "gstincheck_api_key": "",
+  "provider_order": [
+    "gstinapi",
+    "bulkpe",
+    "taxadda",
+    "gstincheck"
+  ],
+  "use_cache": true
+}
