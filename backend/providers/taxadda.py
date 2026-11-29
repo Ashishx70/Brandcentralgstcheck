@@ -4,13 +4,12 @@ URL pattern: https://calculator.taxadda.com/gstin-details/dummy-{GSTIN}
 Only works for GSTINs that have been previously searched on TaxAdda.
 """
 import re
-import requests
 try:
     from bs4 import BeautifulSoup
 except ImportError:
     BeautifulSoup = None
 
-from .base import BaseProvider, GSTResult
+from .base import BaseProvider, GSTResult, get_http_session
 from config import extract_pan, extract_state
 
 
@@ -22,10 +21,11 @@ class TaxAddaProvider(BaseProvider):
         result = GSTResult(gstin=gstin, source=self.name)
         try:
             url = self.BASE_URL.format(gstin=gstin)
-            resp = requests.get(
+            session = get_http_session()
+            resp = session.get(
                 url,
                 headers={"User-Agent": "Mozilla/5.0"},
-                timeout=15,
+                timeout=8,
             )
 
             if resp.status_code != 200:

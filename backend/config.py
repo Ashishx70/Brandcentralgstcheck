@@ -22,11 +22,19 @@ DEFAULT_SETTINGS = {
     "use_cache": True,
 }
 
+_settings_cache = None
+_settings_mtime = None
+
+
 def load_settings() -> dict:
-    """Load settings from JSON file, creating defaults if missing."""
+    """Load settings from JSON file (cached by file mtime), creating defaults if missing."""
+    global _settings_cache, _settings_mtime
     if os.path.exists(SETTINGS_FILE):
-        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
-            try:
+        try:
+            mtime = os.path.getmtime(SETTINGS_FILE)
+            if _settings_cache is not None and _settings_mtime == mtime:
+                return dict(_settings_cache)
+            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 settings = {**DEFAULT_SETTINGS, **loaded}
                 # Ensure gstinapi is prioritized as default provider
@@ -35,17 +43,26 @@ def load_settings() -> dict:
                     settings["provider_order"] = list(DEFAULT_SETTINGS["provider_order"])
                 elif "gstinapi" not in order:
                     settings["provider_order"] = ["gstinapi"] + [p for p in order if p != "gstinapi"]
+                _settings_cache = dict(settings)
+                _settings_mtime = mtime
                 return settings
-            except json.JSONDecodeError:
-                pass
+        except (json.JSONDecodeError, OSError):
+            pass
     save_settings(DEFAULT_SETTINGS)
     return dict(DEFAULT_SETTINGS)
 
 
 def save_settings(settings: dict):
-    """Persist settings to JSON file."""
+    """Persist settings to JSON file and refresh mtime cache."""
+    global _settings_cache, _settings_mtime
     with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
         json.dump(settings, f, indent=2, ensure_ascii=False)
+    try:
+        _settings_cache = dict(settings)
+        _settings_mtime = os.path.getmtime(SETTINGS_FILE)
+    except OSError:
+        _settings_cache = None
+        _settings_mtime = None
 
 # ─── Indian State Code → Name Mapping (first 2 digits of GSTIN) ──
 STATE_CODES = {

@@ -2,8 +2,8 @@
 Bulkpe GST Provider — FREE, no API key required.
 Endpoint: POST https://api.bulkpe.in/api/checkGST
 """
-import requests
-from .base import BaseProvider, GSTResult
+import re
+from .base import BaseProvider, GSTResult, get_http_session
 from config import extract_pan, extract_state
 
 
@@ -14,7 +14,8 @@ class BulkpeProvider(BaseProvider):
     def lookup(self, gstin: str) -> GSTResult:
         result = GSTResult(gstin=gstin, source=self.name)
         try:
-            resp = requests.post(
+            session = get_http_session()
+            resp = session.post(
                 self.API_URL,
                 json={"gstIn": gstin},
                 headers={
@@ -23,7 +24,7 @@ class BulkpeProvider(BaseProvider):
                     "Origin": "https://bulkpe.in",
                     "Referer": "https://bulkpe.in/check-gst",
                 },
-                timeout=15,
+                timeout=8,
             )
             data = resp.json()
 
@@ -39,6 +40,11 @@ class BulkpeProvider(BaseProvider):
             result.registration_date = (r.get("registration_date") or {}).get("value", "")
             result.taxpayer_type = (r.get("tax_payer_type") or {}).get("value", "")
             result.address = (r.get("primary_address") or {}).get("value", "")
+
+            if result.address:
+                pin_match = re.search(r"\b(\d{6})\b", result.address)
+                if pin_match:
+                    result.pincode = pin_match.group(1)
 
             # Derive PAN and State from GSTIN
             result.pan = extract_pan(gstin)

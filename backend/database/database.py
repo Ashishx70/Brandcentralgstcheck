@@ -3,8 +3,8 @@ SQLite cache for GST lookup results.
 Stores every successful lookup to avoid repeated API calls.
 """
 import sqlite3
-import json
-import os
+import threading
+from copy import copy
 from datetime import datetime
 from typing import Optional
 from config import DB_PATH
@@ -12,15 +12,27 @@ from providers.base import GSTResult
 
 
 _db_initialized = False
+_init_lock = threading.Lock()
+_mem_lock = threading.RLock()
+_mem_cache: dict[str, GSTResult] = {}
+_local = threading.local()
+
 
 def _get_conn() -> sqlite3.Connection:
+    """Return a thread-local persistent SQLite connection with WAL mode."""
     global _db_initialized
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn = getattr(_local, "conn", None)
+    if conn is None:
+        conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        _local.conn = conn
     if not _db_initialized:
-        _init_db_conn(conn)
-        _db_initialized = True
+        with _init_lock:
+            if not _db_initialized:
+                _init_db_conn(conn)
+                _db_initialized = True
     return conn
 
 
@@ -58,18 +70,20 @@ def _init_db_conn(conn: sqlite3.Connection):
 
 def init_db():
     """Create tables if they don't exist."""
-    conn = _get_conn()
-    conn.close()
-
+    _get_conn()
 
 
 def get_cached(gstin: str) -> Optional[GSTResult]:
-    """Retrieve a cached result by GSTIN."""
+    """Retrieve a cached result by GSTIN (in-memory first, then SQLite)."""
+    with _mem_lock:
+        mem_hit = _mem_cache.get(gstin)
+        if mem_hit is not None:
+            return copy(mem_hit)
+
     conn = _get_conn()
     row = conn.execute("SELECT * FROM gst_cache WHERE gstin = ?", (gstin,)).fetchone()
-    conn.close()
     if row:
-        return GSTResult(
+        res = GSTResult(
             gstin=row["gstin"],
             legal_name=row["legal_name"] or "",
             trade_name=row["trade_name"] or "",
@@ -83,11 +97,17 @@ def get_cached(gstin: str) -> Optional[GSTResult]:
             taxpayer_type=row["taxpayer_type"] or "",
             source=row["source"] or "cache",
         )
+        with _mem_lock:
+            _mem_cache[gstin] = copy(res)
+        return res
     return None
 
 
 def save_to_cache(result: GSTResult):
-    """Insert or update a GST result in the cache."""
+    """Insert or update a GST result in both in-memory cache and SQLite."""
+    with _mem_lock:
+        _mem_cache[result.gstin] = copy(result)
+
     now = datetime.now().isoformat()
     conn = _get_conn()
     conn.execute("""
@@ -116,7 +136,6 @@ def save_to_cache(result: GSTResult):
         result.taxpayer_type, result.source, now, now,
     ))
     conn.commit()
-    conn.close()
 
 
 def log_search(gstin: str, source: str, success: bool):
@@ -127,7 +146,6 @@ def log_search(gstin: str, source: str, success: bool):
         (gstin, datetime.now().isoformat(), source, int(success)),
     )
     conn.commit()
-    conn.close()
 
 
 def get_history(limit: int = 100) -> list[dict]:
@@ -141,7 +159,6 @@ def get_history(limit: int = 100) -> list[dict]:
            ORDER BY h.id DESC LIMIT ?""",
         (limit,),
     ).fetchall()
-    conn.close()
     return [dict(r) for r in rows]
 
 
@@ -149,7 +166,6 @@ def get_all_cached() -> list[dict]:
     """Get all cached results."""
     conn = _get_conn()
     rows = conn.execute("SELECT * FROM gst_cache ORDER BY updated_at DESC").fetchall()
-    conn.close()
     return [dict(r) for r in rows]
 
 
@@ -158,5 +174,4 @@ def get_cache_stats() -> dict:
     conn = _get_conn()
     total = conn.execute("SELECT COUNT(*) FROM gst_cache").fetchone()[0]
     searches = conn.execute("SELECT COUNT(*) FROM search_history").fetchone()[0]
-    conn.close()
     return {"cached_gstins": total, "total_searches": searches}

@@ -4,6 +4,23 @@ Base provider interface for GST data sources.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, asdict
 from typing import Optional
+import requests
+from requests.adapters import HTTPAdapter
+
+
+_shared_session: Optional[requests.Session] = None
+
+
+def get_http_session() -> requests.Session:
+    """Return a shared pooled requests.Session for HTTP keep-alive across lookups."""
+    global _shared_session
+    if _shared_session is None:
+        session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+        session.mount("https://", adapter)
+        session.mount("http://", adapter)
+        _shared_session = session
+    return _shared_session
 
 
 @dataclass

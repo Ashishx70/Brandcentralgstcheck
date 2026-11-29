@@ -5,44 +5,89 @@ Uses a two-step demo endpoint:
   2. GET /api/check/{GSTIN} with header x-web-token → returns full details
 Returns: Trade Name, Legal Name, Status, Address, Pincode, Block Status
 """
-import requests
-from .base import BaseProvider, GSTResult
+import threading
+import time
+from .base import BaseProvider, GSTResult, get_http_session
 from config import extract_pan, extract_state
 
 
 class GSTINApiProvider(BaseProvider):
     name = "gstinapi"
     BASE = "https://gstinapi.in"
+    _token_lock = threading.Lock()
+    _cached_token = ""
+    _token_expires_at = 0.0
+    _rate_limited_until = 0.0
 
-    def _get_token(self) -> str:
-        """Get a fresh web demo token."""
-        resp = requests.get(
+    def is_available(self) -> bool:
+        return time.monotonic() >= self._rate_limited_until
+
+    def _get_token(self, force_refresh: bool = False) -> str:
+        """Get a web demo token, reusing cached token briefly to skip extra round-trips."""
+        now = time.monotonic()
+        with self._token_lock:
+            if not force_refresh and self._cached_token and now < self._token_expires_at:
+                return self._cached_token
+
+        session = get_http_session()
+        resp = session.get(
             f"{self.BASE}/api/check/token",
             headers={
                 "User-Agent": "Mozilla/5.0",
                 "Referer": "https://gstinapi.in/",
             },
-            timeout=10,
+            timeout=6,
         )
-        return resp.json().get("t", "")
+        if resp.status_code == 429:
+            self._rate_limited_until = time.monotonic() + 15.0
+            return ""
+        token = resp.json().get("t", "")
+        if token:
+            with self._token_lock:
+                self._cached_token = token
+                self._token_expires_at = time.monotonic() + 120.0
+        return token
 
     def lookup(self, gstin: str) -> GSTResult:
         result = GSTResult(gstin=gstin, source=self.name)
+        if not self.is_available():
+            result.error = "GSTINapi: rate-limit cooldown"
+            return result
         try:
+            session = get_http_session()
             token = self._get_token()
             if not token:
                 result.error = "GSTINapi: could not get demo token"
                 return result
 
-            resp = requests.get(
+            resp = session.get(
                 f"{self.BASE}/api/check/{gstin}",
                 headers={
                     "User-Agent": "Mozilla/5.0",
                     "Referer": "https://gstinapi.in/",
                     "x-web-token": token,
                 },
-                timeout=15,
+                timeout=8,
             )
+
+            # Retry once with a fresh token if cached token was rejected
+            if resp.status_code in (401, 403):
+                token = self._get_token(force_refresh=True)
+                if token:
+                    resp = session.get(
+                        f"{self.BASE}/api/check/{gstin}",
+                        headers={
+                            "User-Agent": "Mozilla/5.0",
+                            "Referer": "https://gstinapi.in/",
+                            "x-web-token": token,
+                        },
+                        timeout=8,
+                    )
+
+            if resp.status_code == 429:
+                self._rate_limited_until = time.monotonic() + 15.0
+                result.error = "GSTINapi returned 429"
+                return result
 
             if resp.status_code != 200:
                 result.error = f"GSTINapi returned {resp.status_code}"

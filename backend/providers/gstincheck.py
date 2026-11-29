@@ -4,8 +4,7 @@ URL: https://sheet.gstincheck.co.in/check/{api_key}/{gstin}
 Returns the most complete data including full address, pincode, etc.
 """
 import re
-import requests
-from .base import BaseProvider, GSTResult
+from .base import BaseProvider, GSTResult, get_http_session
 from config import extract_pan, extract_state, load_settings
 
 
@@ -28,10 +27,11 @@ class GSTINCheckProvider(BaseProvider):
 
         try:
             url = self.BASE_URL.format(api_key=api_key, gstin=gstin)
-            resp = requests.get(
+            session = get_http_session()
+            resp = session.get(
                 url,
                 headers={"User-Agent": "Mozilla/5.0"},
-                timeout=15,
+                timeout=8,
             )
             data = resp.json()
 

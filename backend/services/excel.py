@@ -2,7 +2,7 @@
 Excel service — handles bulk upload of GSTINs and download of results.
 """
 import os
-import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import pandas as pd
 from config import UPLOAD_DIR, OUTPUT_DIR
@@ -33,21 +33,19 @@ def process_excel_upload(file_path: str) -> dict:
         # Try the first column
         gstin_col = df.columns[0]
 
-    results = []
-    total = 0
-    success = 0
-    failed = 0
-
+    raw_gstins = []
     for _, row in df.iterrows():
         gstin_raw = str(row[gstin_col]).strip().upper()
         if not gstin_raw or gstin_raw == "NAN":
             continue
+        raw_gstins.append(gstin_raw)
 
-        total += 1
+    total = len(raw_gstins)
 
+    def _process_one(gstin_raw: str):
         err = validate_gstin(gstin_raw)
         if err:
-            results.append({
+            return {
                 "GSTIN": gstin_raw,
                 "Legal Name": "",
                 "Trade Name": "",
@@ -60,12 +58,9 @@ def process_excel_upload(file_path: str) -> dict:
                 "Registration Date": "",
                 "Source": "",
                 "Error": err,
-            })
-            failed += 1
-            continue
-
+            }, False
         r = lookup_gstin(gstin_raw)
-        results.append({
+        return {
             "GSTIN": r.gstin,
             "Legal Name": r.legal_name,
             "Trade Name": r.trade_name,
@@ -78,11 +73,19 @@ def process_excel_upload(file_path: str) -> dict:
             "Registration Date": r.registration_date,
             "Source": r.source,
             "Error": r.error,
-        })
-        if r.is_valid():
-            success += 1
-        else:
-            failed += 1
+        }, r.is_valid()
+
+    results = []
+    success = 0
+    failed = 0
+    if raw_gstins:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for row_dict, ok in pool.map(_process_one, raw_gstins):
+                results.append(row_dict)
+                if ok:
+                    success += 1
+                else:
+                    failed += 1
 
     # Write output
     out_df = pd.DataFrame(results)
