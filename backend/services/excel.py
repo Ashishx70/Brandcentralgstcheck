@@ -59,7 +59,7 @@ def process_excel_upload(file_path: str) -> dict:
                 "Source": "",
                 "Error": err,
             }, False
-        r = lookup_gstin(gstin_raw)
+        r = lookup_gstin(gstin_raw, mode="full")
         return {
             "GSTIN": r.gstin,
             "Legal Name": r.legal_name,
@@ -79,7 +79,7 @@ def process_excel_upload(file_path: str) -> dict:
     success = 0
     failed = 0
     if raw_gstins:
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             for row_dict, ok in pool.map(_process_one, raw_gstins):
                 results.append(row_dict)
                 if ok:

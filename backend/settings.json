@@ -1,6 +1,8 @@
 {
   "gstincheck_api_key": "",
   "provider_order": [
+    "mastersindia",
+    "gstzen",
     "gstinapi",
     "bulkpe",
     "taxadda",

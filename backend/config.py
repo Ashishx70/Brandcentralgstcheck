@@ -18,12 +18,28 @@ for d in [UPLOAD_DIR, OUTPUT_DIR, os.path.dirname(DB_PATH)]:
 # ─── Default Settings ────────────────────────────────────
 DEFAULT_SETTINGS = {
     "gstincheck_api_key": "",
-    "provider_order": ["gstinapi", "bulkpe", "taxadda", "gstincheck"],
+    "provider_order": ["mastersindia", "gstzen", "gstinapi", "bulkpe", "taxadda", "gstincheck"],
     "use_cache": True,
 }
 
 _settings_cache = None
 _settings_mtime = None
+
+
+def _normalize_provider_order(order: list) -> list[str]:
+    """Ensure all default providers are present in provider_order."""
+    default_order = list(DEFAULT_SETTINGS["provider_order"])
+    if not order:
+        return default_order
+    # Migrate legacy configs that lacked mastersindia/gstzen
+    if "mastersindia" not in order and "gstzen" not in order:
+        merged = ["mastersindia", "gstzen"] + [p for p in order if p not in ("mastersindia", "gstzen")]
+    else:
+        merged = list(order)
+    for p in default_order:
+        if p not in merged:
+            merged.append(p)
+    return merged
 
 
 def load_settings() -> dict:
@@ -33,23 +49,26 @@ def load_settings() -> dict:
         try:
             mtime = os.path.getmtime(SETTINGS_FILE)
             if _settings_cache is not None and _settings_mtime == mtime:
-                return dict(_settings_cache)
+                res = dict(_settings_cache)
+                if not res.get("gstincheck_api_key") and os.environ.get("GSTINCHECK_API_KEY"):
+                    res["gstincheck_api_key"] = os.environ["GSTINCHECK_API_KEY"].strip()
+                return res
             with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 settings = {**DEFAULT_SETTINGS, **loaded}
-                # Ensure gstinapi is prioritized as default provider
-                order = settings.get("provider_order", [])
-                if not order:
-                    settings["provider_order"] = list(DEFAULT_SETTINGS["provider_order"])
-                elif "gstinapi" not in order:
-                    settings["provider_order"] = ["gstinapi"] + [p for p in order if p != "gstinapi"]
+                settings["provider_order"] = _normalize_provider_order(settings.get("provider_order", []))
+                if not settings.get("gstincheck_api_key") and os.environ.get("GSTINCHECK_API_KEY"):
+                    settings["gstincheck_api_key"] = os.environ["GSTINCHECK_API_KEY"].strip()
                 _settings_cache = dict(settings)
                 _settings_mtime = mtime
                 return settings
         except (json.JSONDecodeError, OSError):
             pass
     save_settings(DEFAULT_SETTINGS)
-    return dict(DEFAULT_SETTINGS)
+    res = dict(DEFAULT_SETTINGS)
+    if not res.get("gstincheck_api_key") and os.environ.get("GSTINCHECK_API_KEY"):
+        res["gstincheck_api_key"] = os.environ["GSTINCHECK_API_KEY"].strip()
+    return res
 
 
 def save_settings(settings: dict):

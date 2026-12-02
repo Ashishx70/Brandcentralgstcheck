@@ -41,7 +41,7 @@ class GSTResult:
     error: str = ""           # Error message if lookup failed
 
     def is_valid(self) -> bool:
-        return bool(self.legal_name and not self.error)
+        return bool((self.legal_name or self.trade_name) and not self.error)
 
     def to_dict(self) -> dict:
         return asdict(self)

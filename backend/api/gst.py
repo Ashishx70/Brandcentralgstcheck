@@ -12,6 +12,7 @@ class BatchLookupRequest(BaseModel):
     gstins: list[str]
     fresh: bool = False
     quick: bool = True
+    mode: str = "external"
 
 
 @router.get("/lookup/{gstin}")
@@ -19,6 +20,7 @@ def api_lookup(
     gstin: str,
     fresh: bool = Query(False, description="Skip cache"),
     quick: bool = Query(False, description="Stop as soon as trade/legal name are available"),
+    mode: str = Query("external", description="'external' uses GSTZen first (MastersIndia fallback); 'full' uses MastersIndia first"),
 ):
     """Look up a single GSTIN."""
     gstin = gstin.strip().upper()
@@ -26,7 +28,7 @@ def api_lookup(
     if err:
         return {"success": False, "error": err}
 
-    result = lookup_gstin(gstin, skip_cache=fresh, quick=quick)
+    result = lookup_gstin(gstin, skip_cache=fresh, quick=quick, mode=mode)
     return {
         "success": result.is_valid(),
         "data": result.to_dict(),
@@ -40,6 +42,7 @@ def api_lookup_batch(payload: BatchLookupRequest):
         payload.gstins[:50],
         skip_cache=payload.fresh,
         quick=payload.quick,
+        mode=payload.mode,
     )
     return {
         "success": True,

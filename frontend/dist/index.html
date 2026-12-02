@@ -670,7 +670,7 @@
                 <button class="btn-search" id="searchBtn" onclick="doSearch()">Search</button>
             </div>
             <div class="search-hint">
-                ⚡ Powered by GSTINapi.in + Bulkpe + TaxAdda + GSTINcheck — 100% Free
+                ⚡ Powered by MastersIndia + GSTZen + GSTINapi.in + Bulkpe + GSTINcheck — 100% Free
             </div>
         </section>
 
@@ -782,7 +782,7 @@
         document.getElementById('searchEmpty').style.display = 'none';
 
         try {
-            const res = await fetch(`${API}/api/lookup/${gstin}`);
+            const res = await fetch(`${API}/api/lookup/${gstin}?mode=full`);
             const json = await res.json();
 
             if (json.success) {
@@ -996,12 +996,14 @@ Source: ${d.source || 'N/A'}
             document.getElementById('apiKeyInput').placeholder = s.gstincheck_api_key_set
                 ? `Current: ${s.gstincheck_api_key_masked}` : 'Enter your API key';
 
-            const order = s.provider_order || ['gstinapi', 'bulkpe', 'taxadda', 'gstincheck'];
+            const order = s.provider_order || ['mastersindia', 'gstzen', 'gstinapi', 'bulkpe', 'taxadda', 'gstincheck'];
             const labels = {
-                gstinapi: '🟣 GSTINapi.in (Default & Primary — Complete Details)',
-                bulkpe: '🟢 Bulkpe (Fallback 1 — Free)',
-                taxadda: '🟡 TaxAdda (Fallback 2 — Cached)',
-                gstincheck: '🔵 GSTINcheck (Fallback 3 — API Key)'
+                mastersindia: '🟣 MastersIndia (UI & Excel Primary — Trade Name + Full Address)',
+                gstzen: '🟢 GSTZen (External API Primary — Fast Trade Name)',
+                gstinapi: '🟡 GSTINapi.in (Fallback — Demo 5/hr)',
+                bulkpe: '🟠 Bulkpe (Fallback — Unlimited Basic Info)',
+                taxadda: '⚪ TaxAdda (Fallback — Cached)',
+                gstincheck: '🔵 GSTINcheck (Fallback — API Key)'
             };
             const pl = document.getElementById('providerList');
             pl.innerHTML = order.map((p, i) => `

@@ -1,21 +1,34 @@
 """
 GST Lookup Orchestrator
-Default Priority:
-  1. Cache check
-  2. GSTINapi.in (Default & Primary — FREE, rich data: legal name, trade name, status, address, pincode)
-  3. Fallback: Bulkpe → TaxAdda → GSTINcheck (if GSTINapi is unavailable, fails, or missing data)
+Modes:
+  - mode="external" (default API for external integrations):
+      Primary: GSTZen (fast, reliable trade_name + legal_name + status + reg_date)
+      Fallback: MastersIndia → GSTINapi.in → Bulkpe → TaxAdda → GSTINcheck
+  - mode="full" (internal UI & bulk Excel upload):
+      Primary: MastersIndia (trade_name, legal_name, full address, pincode, constitution)
+      Fallback: GSTZen → GSTINapi.in → Bulkpe → TaxAdda → GSTINcheck
 """
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import copy
-from providers import GSTINApiProvider, BulkpeProvider, TaxAddaProvider, GSTINCheckProvider, GSTResult
+from providers import (
+    MastersIndiaProvider,
+    GSTZenProvider,
+    GSTINApiProvider,
+    BulkpeProvider,
+    TaxAddaProvider,
+    GSTINCheckProvider,
+    GSTResult,
+)
 from database.database import get_cached, save_to_cache, log_search
 from config import load_settings
 
 
 # Provider registry
 PROVIDERS = {
+    "mastersindia": MastersIndiaProvider(),
+    "gstzen": GSTZenProvider(),
     "gstinapi": GSTINApiProvider(),
     "bulkpe": BulkpeProvider(),
     "taxadda": TaxAddaProvider(),
@@ -23,11 +36,11 @@ PROVIDERS = {
 }
 
 # Key fields needed for a complete result
-ENRICH_FIELDS = ["address", "pincode"]
+ENRICH_FIELDS = ["trade_name", "address", "pincode", "constitution"]
 QUICK_ENRICH_FIELDS = ["trade_name", "legal_name"]
 
 _inflight_lock = threading.Lock()
-_inflight: dict[tuple[str, bool], tuple[threading.Event, list]] = {}
+_inflight: dict[tuple[str, str, bool], tuple[threading.Event, list]] = {}
 _executor = ThreadPoolExecutor(max_workers=8)
 
 
@@ -53,8 +66,8 @@ def _needs_enrichment(result: GSTResult, quick: bool = False) -> bool:
 def _merge_result(base: GSTResult, extra: GSTResult) -> GSTResult:
     """Fill empty fields in base from extra, keeping base values where present."""
     merge_fields = [
-        "legal_name", "trade_name", "status", "pan", "state", 
-        "pincode", "address", "constitution", "registration_date", "taxpayer_type"
+        "legal_name", "trade_name", "status", "pan", "state",
+        "pincode", "address", "constitution", "registration_date", "taxpayer_type",
     ]
     for field in merge_fields:
         base_val = getattr(base, field, "")
@@ -64,16 +77,32 @@ def _merge_result(base: GSTResult, extra: GSTResult) -> GSTResult:
     return base
 
 
-def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> GSTResult:
+def _get_provider_order(settings: dict, mode: str) -> list[str]:
+    """Build provider priority order for the requested lookup mode."""
+    configured = list(settings.get("provider_order", ["mastersindia", "gstzen", "gstinapi", "bulkpe", "taxadda", "gstincheck"]))
+    if mode == "external":
+        preferred = ["gstzen", "mastersindia"]
+    else:
+        preferred = ["mastersindia", "gstzen"]
+    return preferred + [p for p in configured if p not in preferred]
+
+
+def lookup_gstin(
+    gstin: str,
+    skip_cache: bool = False,
+    quick: bool = False,
+    mode: str = "external",
+) -> GSTResult:
     """
-    Look up a GSTIN using a fast cache + primary + parallel fallback merge strategy:
-      1. Check in-memory/SQLite cache. If found and complete, return immediately.
-      2. Deduplicate concurrent in-flight requests for the same GSTIN.
-      3. Query primary provider first (with keep-alive session + cached token).
-      4. If primary fails or misses fields, query remaining fallback providers in parallel.
-      5. Save enriched result back to cache.
+    Look up a GSTIN using cache + mode-aware primary + parallel fallback merge:
+      - mode="external" (default): GSTZen first (stops once trade_name & legal_name exist),
+        with MastersIndia & others as fallback if GSTZen fails/misses.
+      - mode="full": MastersIndia first for full address, pincode, constitution & trade_name,
+        with GSTZen/GSTINapi/Bulkpe fallback enrichment.
     """
     gstin = gstin.strip().upper()
+    mode = "full" if (mode or "").lower() == "full" else "external"
+    use_quick = True if mode == "external" else quick
     settings = load_settings()
 
     # 1. Check cache first
@@ -81,13 +110,13 @@ def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> G
     if not skip_cache and settings.get("use_cache", True):
         cached = get_cached(gstin)
         if cached:
-            if not _needs_enrichment(cached, quick=quick):
+            if not _needs_enrichment(cached, quick=use_quick):
                 cached.source = f"cache (original: {cached.source})"
                 log_search(gstin, "cache", True)
                 return cached
 
     # 2. In-flight request deduplication
-    inflight_key = (gstin, quick)
+    inflight_key = (gstin, mode, use_quick)
     is_owner = False
     with _inflight_lock:
         if inflight_key in _inflight:
@@ -104,13 +133,14 @@ def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> G
             return copy(holder[0])
 
     try:
-        provider_order = settings.get("provider_order", ["gstinapi", "bulkpe", "taxadda", "gstincheck"])
+        provider_order = _get_provider_order(settings, mode)
         errors = []
         best_result = cached
 
         sources_used = []
         if cached and cached.source:
-            sources_used = [s.strip() for s in cached.source.split("+") if s.strip()]
+            raw_src = cached.source.replace("cache (original:", "").rstrip(")")
+            sources_used = [s.strip() for s in raw_src.split("+") if s.strip()]
 
         remaining_providers = []
         for provider_name in provider_order:
@@ -120,7 +150,7 @@ def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> G
             if provider and provider.is_available():
                 remaining_providers.append((provider_name, provider))
 
-        # 3. Try primary provider first (fastest & richest data)
+        # 3. Try primary provider first (GSTZen for external, MastersIndia for full)
         if remaining_providers:
             first_name, first_provider = remaining_providers[0]
             first_res = first_provider.lookup(gstin)
@@ -135,38 +165,58 @@ def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> G
                 errors.append(f"{first_name}: {first_res.error}")
             remaining_providers = remaining_providers[1:]
 
-        # 4. If still missing or needs enrichment, run fallback providers concurrently
-        if remaining_providers and (best_result is None or not best_result.is_valid() or _needs_enrichment(best_result, quick=quick)):
-            futures = {
-                _executor.submit(prov.lookup, gstin): (idx, pname)
-                for idx, (pname, prov) in enumerate(remaining_providers)
-            }
-            ordered_results = {}
-            for fut in as_completed(futures, timeout=12.0):
-                idx, pname = futures[fut]
-                try:
-                    ordered_results[idx] = (pname, fut.result())
-                except Exception as exc:
-                    ordered_results[idx] = (pname, GSTResult(gstin=gstin, source=pname, error=str(exc)))
-
-            for idx in sorted(ordered_results.keys()):
-                pname, res = ordered_results[idx]
-                if res.is_valid():
-                    if best_result is None:
-                        best_result = res
+        # 4. If still missing or needs enrichment, run fallback providers
+        if remaining_providers and (
+            best_result is None
+            or not best_result.is_valid()
+            or _needs_enrichment(best_result, quick=use_quick)
+        ):
+            # In external mode, try fallback sequentially in priority order (MastersIndia first)
+            # so we stop cleanly at MastersIndia without hitting extra providers unnecessarily.
+            if mode == "external":
+                for pname, prov in remaining_providers:
+                    res = prov.lookup(gstin)
+                    if res.is_valid():
+                        if best_result is None:
+                            best_result = res
+                        else:
+                            _merge_result(best_result, res)
+                        if pname not in sources_used:
+                            sources_used.append(pname)
+                        if not _needs_enrichment(best_result, quick=use_quick):
+                            break
                     else:
-                        _merge_result(best_result, res)
-                    if pname not in sources_used:
-                        sources_used.append(pname)
-                    if not _needs_enrichment(best_result, quick=quick):
-                        break
-                else:
-                    errors.append(f"{pname}: {res.error}")
+                        errors.append(f"{pname}: {res.error}")
+            else:
+                futures = {
+                    _executor.submit(prov.lookup, gstin): (idx, pname)
+                    for idx, (pname, prov) in enumerate(remaining_providers)
+                }
+                ordered_results = {}
+                for fut in as_completed(futures, timeout=15.0):
+                    idx, pname = futures[fut]
+                    try:
+                        ordered_results[idx] = (pname, fut.result())
+                    except Exception as exc:
+                        ordered_results[idx] = (pname, GSTResult(gstin=gstin, source=pname, error=str(exc)))
+
+                for idx in sorted(ordered_results.keys()):
+                    pname, res = ordered_results[idx]
+                    if res.is_valid():
+                        if best_result is None:
+                            best_result = res
+                        else:
+                            _merge_result(best_result, res)
+                        if pname not in sources_used:
+                            sources_used.append(pname)
+                        if not _needs_enrichment(best_result, quick=use_quick):
+                            break
+                    else:
+                        errors.append(f"{pname}: {res.error}")
 
         if best_result and best_result.is_valid():
             best_result.source = " + ".join(sources_used)
-            if best_result.trade_name:
-                save_to_cache(best_result)
+            save_to_cache(best_result)
             log_search(gstin, best_result.source, True)
             if is_owner:
                 holder.append(best_result)
@@ -189,7 +239,12 @@ def lookup_gstin(gstin: str, skip_cache: bool = False, quick: bool = False) -> G
             evt.set()
 
 
-def lookup_gstins_batch(gstins: list[str], skip_cache: bool = False, quick: bool = True) -> dict[str, dict]:
+def lookup_gstins_batch(
+    gstins: list[str],
+    skip_cache: bool = False,
+    quick: bool = True,
+    mode: str = "external",
+) -> dict[str, dict]:
     """Look up multiple unique valid GSTINs concurrently."""
     unique_gstins = []
     seen = set()
@@ -209,7 +264,7 @@ def lookup_gstins_batch(gstins: list[str], skip_cache: bool = False, quick: bool
     if not unique_gstins:
         return out
 
-    future_map = {_executor.submit(lookup_gstin, g, skip_cache, quick): g for g in unique_gstins}
+    future_map = {_executor.submit(lookup_gstin, g, skip_cache, quick, mode): g for g in unique_gstins}
     for fut, g in future_map.items():
         try:
             r = fut.result(timeout=20.0)
